@@ -1,6 +1,7 @@
 import React, { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { ArrowLeft } from "lucide-react";
+
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -9,13 +10,10 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { FileUpload } from "@/components/ui/file-upload";
 import { toast } from "@/hooks/use-toast";
-import { useProjects } from "@/lib/projects";
 import { useAuth } from "@/lib/auth";
-import { supabase } from "@/lib/supabase"; // ✅ IMPORTANT
 
 const CreateProject = () => {
   const navigate = useNavigate();
-  const { createProject } = useProjects();
   const { user } = useAuth();
 
   const [projectName, setProjectName] = useState("");
@@ -24,7 +22,7 @@ const CreateProject = () => {
   const [projectInCharge, setProjectInCharge] = useState("");
   const [piiTypes, setPiiTypes] = useState<string[]>([]);
   const [notes, setNotes] = useState("");
-  const [consentFiles, setConsentFiles] = useState<File[]>([]);
+  const [consentFiles, setConsentFiles] = useState<File[]>([]); // reserved for later
 
   const handlePiiTypeChange = (type: string, checked: boolean) => {
     if (checked) {
@@ -55,39 +53,58 @@ const CreateProject = () => {
       return;
     }
 
-    // 1️⃣ Insert into Supabase (REAL DATABASE)
-    const { data, error } = await supabase
-      .from("consents")
-      .insert([
-        {
-          person_name: projectName.trim(),
-          consent_type: piiTypes.join(", "),
-        },
-      ]);
-
-    console.log("SUPABASE DATA:", data);
-    console.log("SUPABASE ERROR:", error);
-
-    if (error) {
-      alert("DATABASE ERROR: " + error.message);
-      return;
-    }
-
-    // 2️⃣ Add to local dashboard (UI)
-    const newProject = createProject({
+    // ✅ Backend-compatible payload (snake_case)
+    const payload = {
       name: projectName.trim(),
-      description: description.trim() || notes.trim() || undefined,
-      owner: user?.email || "unknown",
-      estimatedImageCount: parseInt(imageCount) || 0,
+      description: description.trim() || null,
+      owner: projectInCharge || user?.email || "unknown",
+      estimated_image_count: Number(imageCount) || 0,
+      notes: notes.trim() || null,
+
+      pii_face: piiTypes.includes("face"),
+      pii_biometric: piiTypes.includes("biometric"),
+      pii_document: piiTypes.includes("document"),
+      pii_other: piiTypes.includes("other"),
+
       status: "active",
-    });
+    };
 
-    toast({
-      title: "Success",
-      description: "Project created and saved to database!",
-    });
+    console.log("Creating project payload:", payload);
 
-    navigate(`/project/${newProject.id}`);
+    try {
+      const response = await fetch("http://localhost:8000/api/v1/projects", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify(payload),
+      });
+
+      if (!response.ok) {
+        const error = await response.json();
+        console.error("Backend error:", error);
+        toast({
+          title: "Error",
+          description: "Failed to create project",
+          variant: "destructive",
+        });
+        return;
+      }
+
+      toast({
+        title: "Success",
+        description: "Project created successfully",
+      });
+
+      navigate("/dashboard");
+    } catch (err) {
+      console.error("Network error:", err);
+      toast({
+        title: "Error",
+        description: "Unable to reach backend server",
+        variant: "destructive",
+      });
+    }
   };
 
   const teamMembers = [
@@ -122,6 +139,7 @@ const CreateProject = () => {
       </div>
 
       <form onSubmit={handleSubmit} className="space-y-8">
+        {/* Basic Information */}
         <div className="bg-card rounded-xl border p-6">
           <h2 className="text-lg font-semibold mb-6">Basic Information</h2>
 
@@ -161,7 +179,7 @@ const CreateProject = () => {
             >
               {teamMembers.map((m) => (
                 <div key={m.id} className="flex items-center gap-2">
-                  <RadioGroupItem value={m.id} />
+                  <RadioGroupItem value={m.name} />
                   <Label>{m.name}</Label>
                 </div>
               ))}
@@ -194,6 +212,7 @@ const CreateProject = () => {
           </div>
         </div>
 
+        {/* Consent Mapping (future use) */}
         <div className="bg-card rounded-xl border p-6">
           <h2 className="text-lg font-semibold mb-2">Consent Mapping</h2>
           <FileUpload onChange={setConsentFiles} />

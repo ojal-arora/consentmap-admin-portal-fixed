@@ -25,7 +25,11 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
-import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipTrigger,
+} from "@/components/ui/tooltip";
 import { ProjectProgress } from "@/components/ui/project-progress";
 import { ProjectTimeline } from "@/components/ui/project-timeline";
 import { AddPersonModal } from "@/components/ui/add-person-modal";
@@ -51,7 +55,19 @@ import {
 const ProjectDetail = () => {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
-  const { getProject, updateProject, deleteProject, addPerson, addImage, addDataEntry, addEvent, clearEvents, deletePerson, deleteImage, deleteDataEntry } = useProjects();
+  const {
+    getProject,
+    updateProject,
+    deleteProject,
+    addPerson,
+    addImage,
+    addDataEntry,
+    addEvent,
+    clearEvents,
+    deletePerson,
+    deleteImage,
+    deleteDataEntry,
+  } = useProjects();
   const { user } = useAuth();
   const { canEdit, canDelete } = usePermissions();
   const { toast } = useToast();
@@ -64,18 +80,28 @@ const ProjectDetail = () => {
   const [addDataOpen, setAddDataOpen] = useState(false);
   const [editProjectOpen, setEditProjectOpen] = useState(false);
   const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
-  const [itemToDelete, setItemToDelete] = useState<{ type: "person" | "image" | "data"; id: string } | null>(null);
+  const [itemToDelete, setItemToDelete] = useState<{
+    type: "person" | "image" | "data";
+    id: string;
+  } | null>(null);
 
   if (!project) {
     return (
       <div className="flex flex-col items-center justify-center h-[50vh]">
         <p className="text-muted-foreground mb-4">Project not found</p>
-        <Button onClick={() => navigate("/dashboard")}>Back to Dashboard</Button>
+        <Button onClick={() => navigate("/dashboard")}>
+          Back to Dashboard
+        </Button>
       </div>
     );
   }
 
-  const handleAddPerson = (data: { name: string; pid?: string; notes?: string; consentFiles: string[] }) => {
+  const handleAddPerson = (data: {
+    name: string;
+    pid?: string;
+    notes?: string;
+    consentFiles: string[];
+  }) => {
     addPerson(project.id, {
       ...data,
       addedBy: user?.email || "unknown",
@@ -114,19 +140,52 @@ const ProjectDetail = () => {
     });
   };
 
-  const handleEditProject = (data: Partial<typeof project>) => {
-    updateProject(project.id, data);
-    addEvent(project.id, {
-      type: "edited",
-      user: user?.email || "unknown",
-      description: "Updated project details",
-    });
+  const handleEditProject = async (data: Partial<typeof project>) => {
+    try {
+      const res = await fetch(
+        `http://localhost:8000/api/v1/projects/${project.id}`,
+        {
+          method: "PUT",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(data),
+        }
+      );
+
+      if (!res.ok) {
+        throw new Error("Update failed");
+      }
+
+      toast({ title: "Project updated" });
+      window.location.reload(); // simple + safe for now
+    } catch (err) {
+      toast({
+        title: "Error",
+        description: "Could not update project",
+        variant: "destructive",
+      });
+    }
   };
 
-  const handleDeleteProject = () => {
-    deleteProject(project.id);
-    toast({ title: "Project deleted" });
-    navigate("/dashboard");
+  const handleDeleteProject = async () => {
+    try {
+      const res = await fetch(
+        `http://localhost:8000/api/v1/projects/${project.id}`,
+        { method: "DELETE" }
+      );
+
+      if (!res.ok) {
+        throw new Error("Failed to delete project");
+      }
+
+      toast({ title: "Project deleted" });
+      navigate("/dashboard");
+    } catch (err) {
+      toast({
+        title: "Error",
+        description: "Could not delete project",
+        variant: "destructive",
+      });
+    }
   };
 
   const handleDeleteItem = () => {
@@ -186,7 +245,11 @@ const ProjectDetail = () => {
       <div className="flex items-start justify-between">
         <div className="space-y-1">
           <div className="flex items-center gap-3">
-            <Button variant="ghost" size="icon" onClick={() => navigate("/dashboard")}>
+            <Button
+              variant="ghost"
+              size="icon"
+              onClick={() => navigate("/dashboard")}
+            >
               <ArrowLeft className="h-4 w-4" />
             </Button>
             <h1 className="text-2xl font-bold">{project.name}</h1>
@@ -242,7 +305,10 @@ const ProjectDetail = () => {
           )}
 
           {canDelete && (
-            <Button variant="destructive" onClick={() => setDeleteDialogOpen(true)}>
+            <Button
+              variant="destructive"
+              onClick={() => setDeleteDialogOpen(true)}
+            >
               <Trash2 className="h-4 w-4 mr-2" />
               Delete
             </Button>
@@ -266,7 +332,11 @@ const ProjectDetail = () => {
               <Users className="h-4 w-4" />
               Persons ({project.persons.length})
             </CardTitle>
-            <Button variant="ghost" size="sm" onClick={() => setAddPersonOpen(true)}>
+            <Button
+              variant="ghost"
+              size="sm"
+              onClick={() => setAddPersonOpen(true)}
+            >
               <Plus className="h-4 w-4" />
             </Button>
           </CardHeader>
@@ -274,15 +344,22 @@ const ProjectDetail = () => {
             <ScrollArea className="h-[300px]">
               <div className="space-y-2">
                 {project.persons.length === 0 ? (
-                  <p className="text-sm text-muted-foreground text-center py-8">No persons added yet</p>
+                  <p className="text-sm text-muted-foreground text-center py-8">
+                    No persons added yet
+                  </p>
                 ) : (
                   project.persons.map((person) => (
-                    <div key={person.id} className="flex items-center justify-between p-3 rounded-lg bg-muted/30">
+                    <div
+                      key={person.id}
+                      className="flex items-center justify-between p-3 rounded-lg bg-muted/30"
+                    >
                       <div>
                         <p className="text-sm font-medium">{person.name}</p>
                         <p className="text-xs text-muted-foreground">
                           {person.pid && `${person.pid} • `}
-                          {person.consentFiles.length > 0 ? "Consent ✓" : "No consent"}
+                          {person.consentFiles.length > 0
+                            ? "Consent ✓"
+                            : "No consent"}
                         </p>
                       </div>
                       {canDelete && (
@@ -290,7 +367,9 @@ const ProjectDetail = () => {
                           variant="ghost"
                           size="icon"
                           className="h-8 w-8"
-                          onClick={() => setItemToDelete({ type: "person", id: person.id })}
+                          onClick={() =>
+                            setItemToDelete({ type: "person", id: person.id })
+                          }
                         >
                           <Trash2 className="h-3 w-3" />
                         </Button>
@@ -310,7 +389,11 @@ const ProjectDetail = () => {
               <Image className="h-4 w-4" />
               Images ({project.images.length})
             </CardTitle>
-            <Button variant="ghost" size="sm" onClick={() => setAddImagesOpen(true)}>
+            <Button
+              variant="ghost"
+              size="sm"
+              onClick={() => setAddImagesOpen(true)}
+            >
               <Plus className="h-4 w-4" />
             </Button>
           </CardHeader>
@@ -318,14 +401,24 @@ const ProjectDetail = () => {
             <ScrollArea className="h-[300px]">
               <div className="space-y-2">
                 {project.images.length === 0 ? (
-                  <p className="text-sm text-muted-foreground text-center py-8">No images uploaded yet</p>
+                  <p className="text-sm text-muted-foreground text-center py-8">
+                    No images uploaded yet
+                  </p>
                 ) : (
                   project.images.map((image) => (
-                    <div key={image.id} className="flex items-center justify-between p-3 rounded-lg bg-muted/30">
+                    <div
+                      key={image.id}
+                      className="flex items-center justify-between p-3 rounded-lg bg-muted/30"
+                    >
                       <div>
-                        <p className="text-sm font-medium truncate max-w-[180px]">{image.name}</p>
+                        <p className="text-sm font-medium truncate max-w-[180px]">
+                          {image.name}
+                        </p>
                         <p className="text-xs text-muted-foreground">
-                          {(image.size / 1024).toFixed(1)} KB • {formatDistanceToNow(image.timestamp, { addSuffix: true })}
+                          {(image.size / 1024).toFixed(1)} KB •{" "}
+                          {formatDistanceToNow(image.timestamp, {
+                            addSuffix: true,
+                          })}
                         </p>
                       </div>
                       {canDelete && (
@@ -333,7 +426,9 @@ const ProjectDetail = () => {
                           variant="ghost"
                           size="icon"
                           className="h-8 w-8"
-                          onClick={() => setItemToDelete({ type: "image", id: image.id })}
+                          onClick={() =>
+                            setItemToDelete({ type: "image", id: image.id })
+                          }
                         >
                           <Trash2 className="h-3 w-3" />
                         </Button>
@@ -352,7 +447,10 @@ const ProjectDetail = () => {
             <CardTitle className="text-base font-medium">Activity</CardTitle>
           </CardHeader>
           <CardContent>
-            <ProjectTimeline events={project.events} onClearHistory={handleClearHistory} />
+            <ProjectTimeline
+              events={project.events}
+              onClearHistory={handleClearHistory}
+            />
           </CardContent>
         </Card>
       </div>
@@ -364,17 +462,26 @@ const ProjectDetail = () => {
             <FileText className="h-4 w-4" />
             Data Entries ({project.dataEntries.length})
           </CardTitle>
-          <Button variant="ghost" size="sm" onClick={() => setAddDataOpen(true)}>
+          <Button
+            variant="ghost"
+            size="sm"
+            onClick={() => setAddDataOpen(true)}
+          >
             <Plus className="h-4 w-4" />
           </Button>
         </CardHeader>
         <CardContent>
           {project.dataEntries.length === 0 ? (
-            <p className="text-sm text-muted-foreground text-center py-8">No data entries yet</p>
+            <p className="text-sm text-muted-foreground text-center py-8">
+              No data entries yet
+            </p>
           ) : (
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
               {project.dataEntries.map((entry) => (
-                <div key={entry.id} className="flex items-center justify-between p-3 rounded-lg bg-muted/30">
+                <div
+                  key={entry.id}
+                  className="flex items-center justify-between p-3 rounded-lg bg-muted/30"
+                >
                   <div>
                     <p className="text-xs text-muted-foreground">{entry.key}</p>
                     <p className="text-sm font-medium">{entry.value}</p>
@@ -384,7 +491,9 @@ const ProjectDetail = () => {
                       variant="ghost"
                       size="icon"
                       className="h-8 w-8"
-                      onClick={() => setItemToDelete({ type: "data", id: entry.id })}
+                      onClick={() =>
+                        setItemToDelete({ type: "data", id: entry.id })
+                      }
                     >
                       <Trash2 className="h-3 w-3" />
                     </Button>
@@ -397,10 +506,27 @@ const ProjectDetail = () => {
       </Card>
 
       {/* Modals */}
-      <AddPersonModal open={addPersonOpen} onOpenChange={setAddPersonOpen} onSubmit={handleAddPerson} />
-      <AddImagesModal open={addImagesOpen} onOpenChange={setAddImagesOpen} onSubmit={handleAddImages} />
-      <AddDataModal open={addDataOpen} onOpenChange={setAddDataOpen} onSubmit={handleAddData} />
-      <EditProjectModal open={editProjectOpen} onOpenChange={setEditProjectOpen} project={project} onSubmit={handleEditProject} />
+      <AddPersonModal
+        open={addPersonOpen}
+        onOpenChange={setAddPersonOpen}
+        onSubmit={handleAddPerson}
+      />
+      <AddImagesModal
+        open={addImagesOpen}
+        onOpenChange={setAddImagesOpen}
+        onSubmit={handleAddImages}
+      />
+      <AddDataModal
+        open={addDataOpen}
+        onOpenChange={setAddDataOpen}
+        onSubmit={handleAddData}
+      />
+      <EditProjectModal
+        open={editProjectOpen}
+        onOpenChange={setEditProjectOpen}
+        project={project}
+        onSubmit={handleEditProject}
+      />
 
       {/* Delete Project Dialog */}
       <AlertDialog open={deleteDialogOpen} onOpenChange={setDeleteDialogOpen}>
@@ -408,12 +534,16 @@ const ProjectDetail = () => {
           <AlertDialogHeader>
             <AlertDialogTitle>Delete Project</AlertDialogTitle>
             <AlertDialogDescription>
-              This will permanently delete "{project.name}" and all its data. This action cannot be undone.
+              This will permanently delete "{project.name}" and all its data.
+              This action cannot be undone.
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
             <AlertDialogCancel>Cancel</AlertDialogCancel>
-            <AlertDialogAction onClick={handleDeleteProject} className="bg-destructive text-destructive-foreground hover:bg-destructive/90">
+            <AlertDialogAction
+              onClick={handleDeleteProject}
+              className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+            >
               Delete
             </AlertDialogAction>
           </AlertDialogFooter>
@@ -421,17 +551,24 @@ const ProjectDetail = () => {
       </AlertDialog>
 
       {/* Delete Item Dialog */}
-      <AlertDialog open={!!itemToDelete} onOpenChange={(open) => !open && setItemToDelete(null)}>
+      <AlertDialog
+        open={!!itemToDelete}
+        onOpenChange={(open) => !open && setItemToDelete(null)}
+      >
         <AlertDialogContent>
           <AlertDialogHeader>
             <AlertDialogTitle>Delete Item</AlertDialogTitle>
             <AlertDialogDescription>
-              Are you sure you want to delete this {itemToDelete?.type}? This action cannot be undone.
+              Are you sure you want to delete this {itemToDelete?.type}? This
+              action cannot be undone.
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
             <AlertDialogCancel>Cancel</AlertDialogCancel>
-            <AlertDialogAction onClick={handleDeleteItem} className="bg-destructive text-destructive-foreground hover:bg-destructive/90">
+            <AlertDialogAction
+              onClick={handleDeleteItem}
+              className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+            >
               Delete
             </AlertDialogAction>
           </AlertDialogFooter>
