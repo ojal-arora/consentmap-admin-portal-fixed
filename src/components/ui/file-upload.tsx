@@ -23,8 +23,11 @@ export const FileUpload = ({
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   const handleFileChange = (newFiles: File[]) => {
-    setFiles((prevFiles) => [...prevFiles, ...newFiles]);
-    onChange && onChange(newFiles);
+    setFiles((prevFiles) => {
+      const updated = [...prevFiles, ...newFiles];
+      onChange && onChange(updated);
+      return updated;
+    });
   };
 
   const handleClick = () => {
@@ -32,7 +35,7 @@ export const FileUpload = ({
   };
 
   const { getRootProps, isDragActive } = useDropzone({
-    multiple: false,
+    multiple: true,
     noClick: true,
     onDrop: handleFileChange,
     onDropRejected: (error) => {
@@ -51,6 +54,7 @@ export const FileUpload = ({
           ref={fileInputRef}
           id="file-upload-handle"
           type="file"
+          multiple
           onChange={(e) => handleFileChange(Array.from(e.target.files || []))}
           className="hidden"
         />
@@ -59,7 +63,7 @@ export const FileUpload = ({
         </div>
         <div className="flex flex-col items-center justify-center">
           <p className="relative z-20 font-semibold text-foreground text-base">
-            Upload file
+            Upload files
           </p>
           <p className="relative z-20 font-normal text-muted-foreground text-sm mt-2">
             Drag or drop your files here or click to upload
@@ -109,7 +113,8 @@ export const FileUpload = ({
                       animate={{ opacity: 1 }}
                       layout
                     >
-                      modified {new Date(file.lastModified).toLocaleDateString()}
+                      modified{" "}
+                      {new Date(file.lastModified).toLocaleDateString()}
                     </motion.p>
                   </div>
                 </motion.div>

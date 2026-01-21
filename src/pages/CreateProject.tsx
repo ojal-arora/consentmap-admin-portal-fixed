@@ -22,14 +22,12 @@ const CreateProject = () => {
   const [projectInCharge, setProjectInCharge] = useState("");
   const [piiTypes, setPiiTypes] = useState<string[]>([]);
   const [notes, setNotes] = useState("");
-  const [consentFiles, setConsentFiles] = useState<File[]>([]); // reserved for later
+  const [consentFiles, setConsentFiles] = useState<File[]>([]);
 
   const handlePiiTypeChange = (type: string, checked: boolean) => {
-    if (checked) {
-      setPiiTypes((prev) => [...prev, type]);
-    } else {
-      setPiiTypes((prev) => prev.filter((t) => t !== type));
-    }
+    setPiiTypes((prev) =>
+      checked ? [...prev, type] : prev.filter((t) => t !== type)
+    );
   };
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -53,7 +51,7 @@ const CreateProject = () => {
       return;
     }
 
-    // ✅ Backend-compatible payload (snake_case)
+    // ✅ Backend-compatible payload
     const payload = {
       name: projectName.trim(),
       description: description.trim() || null,
@@ -68,8 +66,6 @@ const CreateProject = () => {
 
       status: "active",
     };
-
-    console.log("Creating project payload:", payload);
 
     try {
       const response = await fetch("http://localhost:8000/api/v1/projects", {
@@ -89,6 +85,30 @@ const CreateProject = () => {
           variant: "destructive",
         });
         return;
+      }
+
+      // upload consent files for testing only - requires future backend support
+      if (consentFiles.length > 0) {
+        const formData = new FormData();
+        consentFiles.forEach((file) => {
+          formData.append("files", file);
+        });
+
+        const uploadRes = await fetch(
+          "http://localhost:8000/api/v1/uploads/consent-pdfs",
+          {
+            method: "POST",
+            body: formData,
+          }
+        );
+
+        if (!uploadRes.ok) {
+          toast({
+            title: "Warning",
+            description: "Project created, but PDF upload failed",
+            variant: "destructive",
+          });
+        }
       }
 
       toast({

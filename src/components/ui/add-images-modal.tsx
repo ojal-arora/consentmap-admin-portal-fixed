@@ -8,9 +8,9 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { useToast } from "@/hooks/use-toast";
+import { FileUpload } from "@/components/ui/file-upload";
 
 interface AddImagesModalProps {
   open: boolean;
@@ -18,75 +18,85 @@ interface AddImagesModalProps {
   onSubmit: (images: { name: string; size: number }[]) => void;
 }
 
-export function AddImagesModal({ open, onOpenChange, onSubmit }: AddImagesModalProps) {
-  const [imageName, setImageName] = useState("");
-  const [imageSize, setImageSize] = useState("");
+export function AddImagesModal({
+  open,
+  onOpenChange,
+  onSubmit,
+}: AddImagesModalProps) {
+  const [files, setFiles] = useState<File[]>([]);
   const { toast } = useToast();
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
 
-    if (!imageName.trim()) {
+    if (!files.length) {
       toast({
         title: "Error",
-        description: "Image name is required",
+        description: "Please select at least one image",
         variant: "destructive",
       });
       return;
     }
 
-    onSubmit([{
-      name: imageName.trim(),
-      size: parseInt(imageSize) || 0,
-    }]);
+    const images = files.map((f) => ({ name: f.name, size: f.size }));
 
-    // Reset form
-    setImageName("");
-    setImageSize("");
+    onSubmit(images);
+
+    // Reset
+    setFiles([]);
     onOpenChange(false);
 
     toast({
       title: "Success",
-      description: "Image uploaded successfully",
+      description: `${images.length} image(s) uploaded successfully`,
     });
   };
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-[425px]">
+      <DialogContent className="sm:max-w-[625px]">
         <DialogHeader>
           <DialogTitle>Add Images</DialogTitle>
           <DialogDescription>
-            Add new images to this project.
+            Add one or more images to this project. Drag & drop files, or click
+            to select.
           </DialogDescription>
         </DialogHeader>
         <form onSubmit={handleSubmit}>
           <div className="grid gap-4 py-4">
-            <div className="grid gap-2">
-              <Label htmlFor="imageName">Image Name *</Label>
-              <Input
-                id="imageName"
-                value={imageName}
-                onChange={(e) => setImageName(e.target.value)}
-                placeholder="e.g., photo-001.jpg"
-              />
-            </div>
-            <div className="grid gap-2">
-              <Label htmlFor="imageSize">File Size (bytes)</Label>
-              <Input
-                id="imageSize"
-                type="number"
-                value={imageSize}
-                onChange={(e) => setImageSize(e.target.value)}
-                placeholder="e.g., 245000"
-              />
-            </div>
+            <FileUpload onChange={setFiles} />
+
+            {files.length > 0 && (
+              <div className="mt-2 space-y-2">
+                {files.map((f, i) => (
+                  <div
+                    key={i}
+                    className="flex items-center justify-between p-2 bg-muted/20 rounded"
+                  >
+                    <div className="truncate">
+                      <p className="text-sm font-medium truncate">{f.name}</p>
+                      <p className="text-xs text-muted-foreground">
+                        {(f.size / 1024).toFixed(1)} KB
+                      </p>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
           </div>
+
           <DialogFooter>
-            <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>
+            <Button
+              type="button"
+              variant="outline"
+              onClick={() => {
+                setFiles([]);
+                onOpenChange(false);
+              }}
+            >
               Cancel
             </Button>
-            <Button type="submit">Add Image</Button>
+            <Button type="submit">Upload Images</Button>
           </DialogFooter>
         </form>
       </DialogContent>
